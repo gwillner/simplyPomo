@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f5ed">
+  <title>simplyPomo</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body data-hosted="false">
+  <section id="access-gate" class="access-gate" hidden>
+    <div class="panel access-panel">
+      <div class="brand"><span class="mark" aria-hidden="true"></span> simplyPomo</div>
+      <h1>Unlock your logbook</h1>
+      <form id="access-form">
+        <label for="access-key">Access key</label>
+        <input id="access-key" type="password" autocomplete="current-password" required>
+        <p id="access-message" role="status"></p>
+        <button class="button primary">Unlock</button>
+      </form>
+    </div>
+  </section>
+  <div id="app-shell" hidden>
+  <header class="top"><button class="brand" data-page="today"><span class="mark" aria-hidden="true"></span> simplyPomo</button><div class="top-actions"><span id="sync-status" role="status"></span><button class="text-button" data-action="lock" hidden>Lock</button><button class="icon-button" data-action="settings" aria-label="Settings"></button></div></header>
+  <main id="main"></main>
+  <footer><nav aria-label="Main navigation" id="nav"></nav></footer>
+  <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+  </div>
+  <div id="announcement" class="visually-hidden" role="status"></div>
+  <noscript>Enable JavaScript to use simplyPomo.</noscript>
+</body>
+</html>

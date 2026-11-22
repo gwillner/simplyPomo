@@ -1,0 +1,10 @@
+.simplypomo-sync
+.tmp.driveupload
+history-v1/
+.env
+.env.*
+.vercel/
+dist/
+node_modules/
+simplypomo-*.json
+simplypomo-*.csv
