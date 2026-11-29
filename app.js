@@ -227,6 +227,27 @@ function sessionList(sessions) {
     escape(session.id) + '" aria-label="Edit ' + escape(session.label || 'focus session') + '">Edit</button></li>').join('') + '</ul>'
     : '<p class="empty">No sessions logged for this day.</p>';
 }
+const exams = [
+  { name: 'MCVM Presentation Slot 1', date: '2027-01-11' },
+  { name: 'Intro to Deep Learning', date: '2027-02-08' },
+  { name: 'ML for 3D Geometry', date: '2027-02-12' },
+  { name: '3D Scanning & MoCap', date: '2027-02-24' },
+  { name: 'Machine Learning (retake)', date: '2027-03-30' },
+  { name: 'Robotics (retake)', date: '2027-04-02' },
+];
+function examPanel() {
+  const today = fromKey(todayKey);
+  return '<section class="panel exam-panel"><h2>Exams</h2><ul class="exams">' + exams.map(exam => {
+    const date = fromKey(exam.date);
+    const days = daysBetween(today, date);
+    const left = days > 0
+      ? '<strong>' + days + (days === 1 ? ' day' : ' days') + '</strong><small>' + (days / 7).toFixed(1) + ' weeks</small>'
+      : '<strong>' + (days === 0 ? 'Today' : 'Done') + '</strong>';
+    return '<li class="' + (days < 0 ? 'past' : '') + '"><div><span>' + escape(exam.name) + '</span><small>' +
+      format(date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) + '</small></div>' +
+      '<div class="exam-left">' + left + '</div></li>';
+  }).join('') + '</ul></section>';
+}
 function todayPage() {
   const timer = state.timer;
   const sessions = state.sessions.filter(session => session.date === todayKey);
@@ -249,7 +270,7 @@ function todayPage() {
     metrics(stats(sessions).slice(0, 2)) +
     (goal ? '<p class="goal-text">' + sessions.length + ' of ' + goal + ' daily Pomodoros</p><progress max="' + goal +
       '" value="' + Math.min(goal, sessions.length) + '" aria-label="Daily goal"></progress>' : '') +
-    '</section><section class="panel sessions-panel"><h2>Sessions</h2>' + sessionList(sessions) +
+    '</section>' + examPanel() + '<section class="panel sessions-panel"><h2>Sessions</h2>' + sessionList(sessions) +
     '</section></div></div>';
 }
 function indexSessions() {

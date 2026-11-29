@@ -96,6 +96,15 @@ main { width: min(1040px, calc(100% - 64px)); margin: 0 auto; padding: clamp(34p
 .metrics > div { display: flex; flex-direction: column-reverse; }
 .metrics dd { font-size: clamp(1.7rem, 4vw, 2.45rem); line-height: 1.12; letter-spacing: -.045em; }
 .metrics dt { margin-top: 5px; color: var(--muted); font-size: .875rem; }
+.exam-panel { padding: clamp(16px, 3vw, 28px); }
+.exams { list-style: none; margin: 12px 0 0; padding: 0; }
+.exams li { border-top: 1px solid var(--rule); padding: 10px 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.exams li > div { display: flex; flex-direction: column; min-width: 0; }
+.exams span { font-weight: 580; overflow-wrap: anywhere; }
+.exams small { color: var(--muted); font-size: .875rem; }
+.exam-left { align-items: flex-end; text-align: right; flex-shrink: 0; }
+.exam-left strong { font: 400 1.35rem/1.15 var(--serif); letter-spacing: -.03em; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+.exams li.past { opacity: .55; }
 .empty { margin-top: 16px; }
 .goal-text { margin-top: 20px; font-size: .875rem; }
 progress { width: 100%; height: 8px; accent-color: var(--green); }
