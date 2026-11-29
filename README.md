@@ -15,7 +15,7 @@ A personal Pomodoro timer for Vercel. A single access key opens the app and unlo
    Add that value as the **Production** environment variable `SIMPLYPOMO_ACCESS_KEY`. Keep the key and the Redis token out of GitHub. Deploy or redeploy after setting the variables. [Vercel environment variables](https://vercel.com/docs/environment-variables)
 4. Open the production URL on both devices. Enter the same access key on both. Use **Lock** to clear the key from the current tab. The browser retains its local copy of the history, so use a browser profile you control.
 
-Completed sessions, edits, and deletions sync. The active timer and settings remain on each device. Once unlocked, the app can queue changes through a connection interruption and retry while it is open.
+Completed sessions, habits, check-ins, edits, and deletions sync. The active timer and settings remain on each device. Once unlocked, the app can queue changes through a connection interruption and retry while it is open.
 
 ## Bring your existing sessions over
 
@@ -34,6 +34,8 @@ A personal Pomodoro timer and logbook that runs locally in your browser.
 Start a focus session from **Today**, or use **Log session** to enter one manually. A completed focus session starts the break automatically. After the break, press **Start focus** when ready.
 
 The **Logbook** shows daily bars for Week and Month, and daily dots for 6 months and Life. Set your date of birth and display horizon in Life or Settings.
+
+**Habits** uses the same chart, opening on Month. Add, rename, or delete habits below the chart and check them off each day. Each bar counts the habits checked that day. Click a bar to see, or change, which habits were checked on that day. Habits and check-ins sync with your history.
 
 Type a new label or pick a saved one when you start, log, or edit a session. Labels are saved for reuse.
 

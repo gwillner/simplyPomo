@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { createHistoryHandler } from './api/history.js';
-import { initializeSync, mergeHistory, newer, restoreBackup } from './sync.js';
+import { initializeSync, mergeHistory, newer, queueChanges, restoreBackup, validOperation } from './sync.js';
 
 const key = randomBytes(32).toString('hex');
 const env = {
@@ -93,4 +93,26 @@ test('backups preserve session identifiers and do not resurrect deleted entries'
   const merged = mergeHistory(restored, [record(null, 20)], new Set(restored.sync.pending.map(item => item.event)));
   assert.deepEqual(merged.sessions, []);
   assert.equal(restoreBackup(merged, backup), merged);
+});
+
+test('habits and their daily checks sync alongside sessions', () => {
+  const habit = { id: 'habit:' + randomUUID(), name: 'Read', created: 1 };
+  const check = { id: 'check:2026-11-22:' + habit.id, habit: habit.id, date: '2026-11-22' };
+  const base = initializeSync({ sessions: [session], habits: [], checks: [], settings: { labels: [] } });
+  const acknowledged = new Set(base.sync.pending.map(item => item.event));
+  const synced = mergeHistory(base, [], acknowledged);
+  const added = queueChanges(synced, { ...synced, habits: [habit], checks: [check] }, 50);
+  assert.deepEqual(added.sync.pending.map(item => [item.id, item.time]), [[habit.id, 50], [check.id, 50]]);
+  assert.ok(added.sync.pending.every(validOperation));
+  assert.equal(validOperation({ ...added.sync.pending[1], check: { ...check, date: '2026-11-23' } }), false);
+  assert.equal(validOperation({ ...added.sync.pending[0], session }), false);
+
+  const elsewhere = mergeHistory({ ...base, sync: { versions: {}, pending: [] } }, added.sync.pending, new Set());
+  assert.deepEqual(elsewhere.habits, [habit]);
+  assert.deepEqual(elsewhere.checks, [check]);
+  assert.deepEqual(elsewhere.sessions, [session]);
+
+  const unchecked = queueChanges(elsewhere, { ...elsewhere, checks: [] }, 60);
+  assert.deepEqual(unchecked.sync.pending.at(-1).check, null);
+  assert.deepEqual(mergeHistory(elsewhere, unchecked.sync.pending, new Set()).checks, []);
 });

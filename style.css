@@ -157,6 +157,15 @@ footer { position: fixed; z-index: 2; inset: auto 0 0; background: var(--surface
 .life-scroll .day-dot { width: 7px; height: 7px; }
 .life-setup p { margin: 10px 0 18px; }
 .detail { margin-top: 16px; }
+.habit-list { list-style: none; margin: 12px 0 0; padding: 0; }
+.habit-list li { border-top: 1px solid var(--rule); padding: 6px 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.habit-check { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 40px; cursor: pointer; }
+.habit-check input { width: 20px; height: 20px; flex-shrink: 0; margin: 0; accent-color: var(--green); cursor: pointer; }
+.habit-check input:disabled { cursor: default; }
+.habit-check span { font-weight: 580; overflow-wrap: anywhere; }
+.habit-check input:checked + span { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--past); }
+.habit-form { display: flex; gap: 8px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--rule); }
+.habit-form input { flex: 1; min-height: 44px; }
 .progress-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin: 16px 0; }
 .label-totals { margin-top: 12px; }
 .label-totals div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px solid var(--rule); }
@@ -181,5 +190,10 @@ dialog .check { display: flex; align-items: center; gap: 8px; }
   .today-layout, .progress-grid { grid-template-columns: 1fr; }
   .timer-panel { min-height: 385px; padding: 24px 12px; }
   .section-heading { flex-wrap: wrap; }
+  #nav { gap: 4px; }
+  #nav button { min-width: 0; flex: 1; max-width: 96px; padding-inline: 4px; }
+  .habit-form { flex-wrap: wrap; }
+  .habit-form input { flex-basis: 100%; }
+  .habit-form .button { flex: 1; }
 }
 
