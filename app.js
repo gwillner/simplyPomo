@@ -1,5 +1,5 @@
 import {
-  defaults, pad, dateKey, fromKey, plusDays, monthStart, monday, anniversary,
+  defaults, pad, dateKey, fromKey, plusDays, monthStart, monday,
   daysBetween, inRange, totalMinutes, advance, sessionCsv, importPomodoros,
 } from './model.js';
 import { initializeSync, mergeHistory, queueChanges, restoreBackup } from './sync.js';
@@ -35,7 +35,7 @@ const icons = {
 };
 const icon = name => '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icons[name] + '</svg>';
 const pages = { today: 'Today', logbook: 'Logbook', habits: 'Habits', progress: 'Progress' };
-const views = { week: 'Week', month: 'Month', half: '6 months', life: 'Life' };
+const views = { week: 'Week', month: 'Month', half: '6 months' };
 const format = (date, options) => date.toLocaleDateString('en-GB', options);
 const shortDate = date => format(date, { day: 'numeric', month: 'short' });
 const fullDate = date => format(date, { day: 'numeric', month: 'long', year: 'numeric' });
@@ -48,7 +48,11 @@ const escape = value => String(value ?? '').replace(/[&<>"']/g, char =>
 function readState() {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
-    if (saved) return { habits: [], checks: [], ...saved };
+    if (saved) {
+      // Older versions stored a date of birth and horizon for the removed Life view.
+      const { birth, horizon, ...settings } = saved.settings;
+      return { habits: [], checks: [], ...saved, settings };
+    }
   } catch {
     announcement.textContent = 'Browser storage is unavailable.';
   }
@@ -83,7 +87,7 @@ let selectedDay = '';
 // Each chart page remembers its own perspective while you move between pages.
 const perspectives = {
   logbook: { view: 'week', offset: 0, selectedDay: '' },
-  habits: { view: 'month', offset: 0, selectedDay: '' },
+  habits: { view: 'week', offset: 0, selectedDay: '' },
 };
 let chosenLabel = '';
 let todayKey = dateKey();
@@ -280,7 +284,7 @@ function todayPage() {
     '</section></div></div>';
 }
 const pomodoroUnit = { name: 'Pomodoros', chart: 'Daily Pomodoros', active: 'Focus logged', none: 'No sessions' };
-const habitUnit = { name: 'habits checked', chart: 'Daily habits checked', active: 'Habits checked', none: 'None checked' };
+const habitUnit = { name: 'habits done', chart: 'Daily habits done', active: 'Habits done', none: 'None written' };
 function indexByDay(entries) {
   const byDay = new Map();
   for (const entry of entries) {
@@ -303,9 +307,9 @@ function dotGroup(start, end, byDay, current, label, unit) {
   for (let date = start; date < end; date = plusDays(date, 1)) dots.push(dayDot(dateKey(date), byDay, current, unit));
   return '<div class="dot-group"><h3>' + label + '</h3><div class="dots">' + dots.join('') + '</div></div>';
 }
-function dailyBars(start, end, byDay, monthly, unit, scale = 1) {
+function dailyBars(start, end, byDay, monthly, unit) {
   const days = Array.from({ length: daysBetween(start, end) }, (_, index) => plusDays(start, index));
-  const max = Math.max(1, scale, ...days.map(date => byDay.get(dateKey(date))?.length ?? 0));
+  const max = Math.max(1, ...days.map(date => byDay.get(dateKey(date))?.length ?? 0));
   return '<div class="chart-scroll"><div class="daily-bars' + (monthly ? ' month-bars' : '') +
     '" style="--days:' + days.length + '" role="group" aria-label="' + unit.chart + '">' + days.map(date => {
     const key = dateKey(date);
@@ -329,34 +333,13 @@ function dayDetail(byDay) {
     (selectedDay <= todayKey ? manualButton : '') + '</div>' +
     (note ? '<p class="empty">' + note + '</p>' : metrics(stats(sessions).slice(0, 2)) + sessionList(sessions)) + '</section>';
 }
-// The shared Week / Month / 6 months / Life chart used by Logbook and Habits.
-function timelinePage({ title, subtitle, action = '', entries, byDay, unit, summary, detail, scale }) {
+// The shared Week / Month / 6 months chart used by Logbook and Habits.
+function timelinePage({ title, subtitle, action = '', entries, byDay, unit, summary, detail }) {
   const today = fromKey(todayKey);
   const tabs = '<nav class="tabs" aria-label="' + title + ' perspective">' + Object.entries(views).map(([key, label]) =>
     '<button data-view="' + key + '" aria-pressed="' + (key === view) + '">' + label + '</button>').join('') + '</nav>';
   const header = heading(title, subtitle, action) + tabs;
   const footer = '<div id="day-detail">' + detail() + '</div>';
-
-  if (view === 'life') {
-    const { birth, horizon } = state.settings;
-    if (!birth) return header + '<section class="panel life-setup"><h2>Every day, in perspective</h2>' +
-      '<p>Add your date of birth to see one dot for every day, up to the age you choose.</p>' +
-      '<button class="button primary" data-action="birth">Set up Life view</button></section>' + footer;
-    const start = fromKey(birth);
-    const end = anniversary(start, horizon);
-    const remaining = Math.max(0, daysBetween(today, end));
-    const elapsed = Math.min(daysBetween(start, end), Math.max(0, daysBetween(start, today)));
-    const percent = (100 * elapsed / daysBetween(start, end)).toFixed(1);
-    const current = selectedDay || (today >= end ? dateKey(plusDays(end, -1)) : todayKey);
-    const groups = Array.from({ length: horizon }, (_, year) => dotGroup(
-      anniversary(start, year), anniversary(start, year + 1), byDay, current, 'Age ' + year, unit
-    ));
-    return header + '<section class="panel log-panel"><div class="section-heading"><div><h2>' +
-      number(remaining) + ' days until age ' + horizon + '</h2><p>' + percent + '% elapsed · one dot per day</p></div>' +
-      (today < end ? '<button class="button quiet" data-action="jump">Jump to today</button>' : '') +
-      '</div>' + metrics(summary(inRange(entries, start, end))) + legend(unit) +
-      '<div class="life-scroll" tabindex="0" aria-label="Life grid">' + groups.join('') + '</div></section>' + footer;
-  }
 
   const start = view === 'week' ? plusDays(monday(today), offset * 7)
     : monthStart(today, view === 'half' ? offset * 6 - 5 : offset);
@@ -365,7 +348,7 @@ function timelinePage({ title, subtitle, action = '', entries, byDay, unit, summ
   const label = view === 'month' ? format(start, { month: 'long', year: 'numeric' })
     : (start.getFullYear() === last.getFullYear() ? shortDate(start) : fullDate(start)) + ' – ' + fullDate(last);
   const current = selectedDay || (today >= start && today < end ? todayKey : dateKey(start));
-  const chart = view !== 'half' ? dailyBars(start, end, byDay, view === 'month', unit, scale) : legend(unit) +
+  const chart = view !== 'half' ? dailyBars(start, end, byDay, view === 'month', unit) : legend(unit) +
     '<div class="month-groups">' + Array.from({ length: 6 }, (_, index) => {
       const month = monthStart(start, index);
       return dotGroup(month, monthStart(month, 1), byDay, current, format(month, { month: 'long' }), unit);
@@ -380,47 +363,44 @@ function logbookPage() {
   return timelinePage({ title: 'Logbook', subtitle: 'See how your focus adds up over time.', action: manualButton,
     entries: state.sessions, byDay, unit: pomodoroUnit, summary: stats, detail: () => dayDetail(byDay) });
 }
-const habitOrder = () => [...state.habits].sort((a, b) => a.created - b.created);
-// Checks whose habit still exists; a habit deleted on another device can leave some behind briefly.
+// A habit holds a name; a check records that it was done on one day.
+// Checks whose habit was deleted by an older version on another device are skipped.
 function habitChecks() {
   const ids = new Set(state.habits.map(habit => habit.id));
   return state.checks.filter(check => ids.has(check.habit));
 }
-function habitStats(checks) {
-  const byDay = indexByDay(checks);
-  const total = state.habits.length;
-  return [
-    [number(checks.length), 'Habits checked'],
-    [number(byDay.size), 'Active days'],
-    [number(total ? [...byDay.values()].filter(day => day.length >= total).length : 0), 'All habits done'],
-  ];
+const habitStats = checks => [
+  [number(checks.length), 'Habits done'],
+  [number(new Set(checks.map(check => check.date)).size), 'Active days'],
+];
+function habitsOn(date) {
+  const ids = new Set(state.checks.filter(check => check.date === date).map(check => check.habit));
+  return state.habits.filter(habit => ids.has(habit.id)).sort((a, b) => a.created - b.created);
 }
-function habitPanel(byDay) {
+function habitPanel() {
   const key = selectedDay || todayKey;
-  const habits = habitOrder();
-  const done = new Set((byDay.get(key) ?? []).map(check => check.habit));
+  const habits = habitsOn(key);
   const upcoming = key > todayKey;
   const title = key === todayKey ? 'Today’s habits' : fullDate(fromKey(key));
-  const summary = upcoming ? 'Upcoming day.' : habits.length ? done.size + ' of ' + habits.length + ' checked' : '';
+  const used = new Set(state.checks.map(check => check.habit));
+  const written = new Set(habits.map(habit => habit.id));
+  const suggestions = state.habits.filter(habit => used.has(habit.id) && !written.has(habit.id));
   const list = habits.length ? '<ul class="habit-list">' + habits.map(habit =>
-    '<li><label class="habit-check"><input type="checkbox" data-habit="' + escape(habit.id) + '" data-date="' + key + '"' +
-    (done.has(habit.id) ? ' checked' : '') + (upcoming ? ' disabled' : '') + '><span>' + escape(habit.name) +
-    '</span></label><button class="text-button" data-habit-edit="' + escape(habit.id) + '" aria-label="Edit ' +
-    escape(habit.name) + '">Edit</button></li>').join('') + '</ul>'
-    : '<p class="empty">No habits yet. Add the ones you want to check off each day.</p>';
-  return '<section class="panel detail habits-panel"><div class="section-heading"><div><h2>' + title + '</h2>' +
-    (summary ? '<p>' + summary + '</p>' : '') + '</div>' +
+    '<li><span class="session-dot"></span><strong>' + escape(habit.name) + '</strong><button class="text-button" data-habit-edit="' +
+    escape(habit.id) + '" data-date="' + key + '" aria-label="Edit ' + escape(habit.name) + '">Edit</button></li>').join('') + '</ul>'
+    : '<p class="empty">' + (upcoming ? 'Upcoming day.' : 'Nothing written for this day yet.') + '</p>';
+  const form = upcoming ? '' : '<form class="habit-form" data-date="' + key + '"><label class="visually-hidden" for="new-habit">Habit you did</label>' +
+    '<input id="new-habit" name="habit" maxlength="80" list="habit-suggestions" placeholder="What did you do? e.g. Read 20 pages" autocomplete="off" required>' +
+    '<datalist id="habit-suggestions">' + suggestions.map(habit => '<option value="' + escape(habit.name) + '"></option>').join('') +
+    '</datalist><button class="button quiet">' + icon('plus') + ' Add</button></form>';
+  return '<section class="panel detail habits-panel"><div class="section-heading"><h2>' + title + '</h2>' +
     (key !== todayKey ? '<button class="button quiet" data-action="habit-today">Back to today</button>' : '') + '</div>' +
-    list + '<form class="habit-form"><label class="visually-hidden" for="new-habit">New habit</label>' +
-    '<input id="new-habit" name="habit" maxlength="80" placeholder="New habit, e.g. Read 20 pages" autocomplete="off" required>' +
-    '<button class="button quiet">' + icon('plus') + ' Add habit</button></form></section>';
+    list + form + '</section>';
 }
 function habitsPage() {
   const checks = habitChecks();
-  const byDay = indexByDay(checks);
-  return timelinePage({ title: 'Habits', subtitle: 'Check off your daily habits and watch the streaks build.',
-    entries: checks, byDay, unit: habitUnit, summary: habitStats, detail: () => habitPanel(byDay),
-    scale: state.habits.length });
+  return timelinePage({ title: 'Habits', subtitle: 'Write down the habits you did each day.',
+    entries: checks, byDay: indexByDay(checks), unit: habitUnit, summary: habitStats, detail: habitPanel });
 }
 function progressPage() {
   const today = fromKey(todayKey);
@@ -453,12 +433,9 @@ function progressPage() {
 
 function render() {
   if (!unlocked) return;
-  const lifeScroll = main.querySelector('.life-scroll')?.scrollTop;
   nav.innerHTML = Object.entries(pages).map(([key, label]) => '<button data-page="' + key +
     '" ' + (key === page ? 'aria-current="page"' : '') + '>' + icon(key) + '<span>' + label + '</span></button>').join('');
   main.innerHTML = { today: todayPage, logbook: logbookPage, habits: habitsPage, progress: progressPage }[page]();
-  const lifeGrid = main.querySelector('.life-scroll');
-  if (lifeGrid && lifeScroll !== undefined) lifeGrid.scrollTop = lifeScroll;
   drawClock();
 }
 function drawClock() {
@@ -528,30 +505,20 @@ function showDialog(title, body, submit, extra = '') {
 }
 const numeric = (name, value, min, max) => '<input name="' + name + '" type="number" min="' + min + '" max="' + max +
   '" step="1" required value="' + value + '">';
-function birthFields() {
-  return '<label>Date of birth<input name="birth" type="date" min="1900-01-01" max="' + todayKey + '" value="' +
-    escape(state.settings.birth) + '"></label><label>Show days until age' + numeric('horizon', state.settings.horizon, 1, 120) + '</label>';
-}
-function settingsDialog(birthOnly = false) {
+function settingsDialog() {
   const settings = state.settings;
-  showDialog(birthOnly ? 'Set up Life view' : 'Settings', (birthOnly ? '' :
-    '<div class="field-pair"><label>Focus minutes' + numeric('focus', settings.focus, 1, 240) +
+  showDialog('Settings', '<div class="field-pair"><label>Focus minutes' + numeric('focus', settings.focus, 1, 240) +
     '</label><label>Break minutes' + numeric('rest', settings.rest, 1, 120) + '</label></div>' +
     '<label class="check"><input type="checkbox" name="sound"' + (settings.sound ? ' checked' : '') + '> Play timer sounds</label>' +
-    '<label>Daily goal (0 turns it off)' + numeric('goal', settings.goal, 0, 99) + '</label>') +
-    '<div class="field-pair">' + birthFields() + '</div>', 'Save',
-    birthOnly ? '' : '<button type="button" class="button quiet export-button" data-action="export">Export CSV</button>');
+    '<label>Daily goal (0 turns it off)' + numeric('goal', settings.goal, 0, 99) + '</label>', 'Save',
+    '<button type="button" class="button quiet export-button" data-action="export">Export CSV</button>');
   const form = dialog.querySelector('form');
-  if (birthOnly) form.elements.birth.required = true;
   form.onsubmit = event => {
     event.preventDefault();
     const fields = new FormData(form);
-    const next = { ...state.settings, birth: fields.get('birth'), horizon: Number(fields.get('horizon')) };
-    if (!birthOnly) {
-      for (const key of ['focus', 'rest', 'goal']) next[key] = Number(fields.get(key));
-      next.sound = fields.has('sound');
-      if (next.sound) void enableAudio();
-    }
+    const next = { ...state.settings, sound: fields.has('sound') };
+    for (const key of ['focus', 'rest', 'goal']) next[key] = Number(fields.get(key));
+    if (next.sound) void enableAudio();
     save({ ...state, settings: next });
     dialog.close();
     render();
@@ -650,49 +617,46 @@ function selectDay(button) {
   }
   const habits = page === 'habits';
   const byDay = habits ? indexByDay(habitChecks()) : indexSessions();
-  document.querySelector('#day-detail').innerHTML = habits ? habitPanel(byDay) : dayDetail(byDay);
+  document.querySelector('#day-detail').innerHTML = habits ? habitPanel() : dayDetail(byDay);
   announcement.textContent = fullDate(fromKey(selectedDay)) + ' · ' + (byDay.get(selectedDay)?.length ?? 0) + ' ' +
     (habits ? habitUnit : pomodoroUnit).name;
 }
-function toggleHabit(habit, date, done) {
-  if (date > todayKey || !state.habits.some(item => item.id === habit)) return;
-  const id = 'check:' + date + ':' + habit;
-  const checks = state.checks.filter(check => check.id !== id);
-  if (done) checks.push({ id, habit, date });
-  save({ ...state, checks });
+const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+function reject(input, message) {
+  input.setCustomValidity(message);
+  input.reportValidity();
 }
-function addHabit(input) {
-  const name = input.trim().slice(0, 80);
-  if (!name) return false;
-  if (state.habits.some(habit => habit.name.toLowerCase() === name.toLowerCase())) {
-    announcement.textContent = name + ' is already on your list.';
-    return false;
+// Writes a habit on one day, optionally in place of another entry on that day.
+function writeHabit(input, date, replaced) {
+  const name = input.value.trim();
+  if (!name) reject(input, 'Write a habit first.');
+  else if (habitsOn(date).some(habit => habit.id !== replaced?.id && sameName(habit.name, name))) {
+    reject(input, 'You already wrote this one for that day.');
+  } else {
+    let { habits, checks } = state;
+    let habit = replaced && sameName(replaced.name, name) ? replaced : habits.find(item => sameName(item.name, name));
+    if (!habit) {
+      habit = { id: 'habit:' + crypto.randomUUID(), name, created: Date.now() };
+      habits = [...habits, habit];
+    } else if (habit === replaced && habit.name !== name) {
+      habits = habits.map(item => item.id === habit.id ? { ...item, name } : item);
+    }
+    if (habit !== replaced) {
+      checks = [...checks.filter(check => !(check.date === date && check.habit === replaced?.id)),
+        { id: 'check:' + date + ':' + habit.id, habit: habit.id, date }];
+    }
+    save({ ...state, habits, checks });
+    return true;
   }
-  save({ ...state, habits: [...state.habits, { id: 'habit:' + crypto.randomUUID(), name, created: Date.now() }] });
-  return true;
+  return false;
 }
-function habitDialog(habit) {
-  showDialog('Edit habit', '<label>Name<input name="name" required maxlength="80" value="' + escape(habit.name) + '"></label>',
-    'Save habit', '<button type="button" class="text-button danger" data-habit-delete="' + escape(habit.id) + '">Delete habit</button>');
+function habitDialog(habit, date) {
+  showDialog('Edit habit', '<p>' + fullDate(fromKey(date)) + '</p><label>Habit<input name="name" required maxlength="80" value="' +
+    escape(habit.name) + '"></label>', 'Save habit', '<button type="button" class="text-button danger" data-habit-remove="' +
+    escape(habit.id) + '" data-date="' + date + '">Remove from this day</button>');
   dialog.querySelector('form').onsubmit = event => {
     event.preventDefault();
-    const name = new FormData(event.currentTarget).get('name').trim();
-    if (!name) return;
-    save({ ...state, habits: state.habits.map(item => item.id === habit.id ? { ...item, name } : item) });
-    dialog.close();
-    render();
-  };
-}
-function deleteHabitDialog(habit) {
-  const count = state.checks.filter(check => check.habit === habit.id).length;
-  const previousReturn = dialogReturn;
-  showDialog('Delete habit?', '<p>“' + escape(habit.name) + '” and its ' + number(count) +
-    (count === 1 ? ' check-in' : ' check-ins') + ' will be removed from every day.</p>', 'Delete');
-  dialogReturn = previousReturn;
-  dialog.querySelector('form').onsubmit = event => {
-    event.preventDefault();
-    save({ ...state, habits: state.habits.filter(item => item.id !== habit.id),
-      checks: state.checks.filter(check => check.habit !== habit.id) });
+    if (!writeHabit(event.currentTarget.elements.name, date, habit)) return;
     dialog.close();
     render();
   };
@@ -718,28 +682,22 @@ main.addEventListener('keydown', event => {
     next.focus();
   }
 });
-main.addEventListener('change', event => {
-  const box = event.target.closest('input[data-habit]');
-  if (!box) return;
-  toggleHabit(box.dataset.habit, box.dataset.date, box.checked);
-  render();
-  restoreFocus('input[data-habit="' + CSS.escape(box.dataset.habit) + '"]');
-});
 main.addEventListener('submit', event => {
   if (!event.target.matches('.habit-form')) return;
   event.preventDefault();
-  if (addHabit(event.target.elements.habit.value)) {
+  if (writeHabit(event.target.elements.habit, event.target.dataset.date)) {
     render();
     restoreFocus('#new-habit');
   }
 });
 document.addEventListener('input', event => {
+  event.target.setCustomValidity?.('');
   if (event.target.id === 'label') chosenLabel = event.target.value;
 });
 document.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button) return;
-  const { page: target, view: perspective, action, edit, day, delete: remove, habitEdit, habitDelete } = button.dataset;
+  const { page: target, view: perspective, action, edit, day, delete: remove, habitEdit, habitRemove, date } = button.dataset;
   if (target) {
     if (perspectives[page]) perspectives[page] = { view, offset, selectedDay };
     page = target;
@@ -769,14 +727,18 @@ document.addEventListener('click', event => {
       dialog.close();
       render();
     };
-  } else if (habitEdit || habitDelete) {
-    const habit = state.habits.find(item => item.id === (habitEdit || habitDelete));
-    if (habit) (habitEdit ? habitDialog : deleteHabitDialog)(habit);
+  } else if (habitEdit) {
+    const habit = state.habits.find(item => item.id === habitEdit);
+    if (habit) habitDialog(habit, date);
+  } else if (habitRemove) {
+    save({ ...state, checks: state.checks.filter(check => !(check.date === date && check.habit === habitRemove)) });
+    dialog.close();
+    render();
   } else if (action === 'habit-today') {
     selectedDay = '';
     render();
     restoreFocus('#new-habit');
-  } else if (action === 'settings' || action === 'birth') settingsDialog(action === 'birth');
+  } else if (action === 'settings') settingsDialog();
   else if (action === 'close') dialog.close();
   else if (action === 'manual') manualDialog();
   else if (action === 'import') importDialog();
@@ -789,13 +751,6 @@ document.addEventListener('click', event => {
     selectedDay = '';
     render();
     restoreFocus('[data-action="' + action + '"]');
-  } else if (action === 'jump') {
-    const dot = main.querySelector('.day-dot.current');
-    if (dot) {
-      selectDay(dot);
-      dot.scrollIntoView({ block: 'nearest' });
-      dot.focus({ preventScroll: true });
-    }
   } else if (['start', 'pause', 'cancel'].includes(action)) {
     if (state.settings.sound) void enableAudio();
     const now = Date.now();

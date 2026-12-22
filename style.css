@@ -91,7 +91,7 @@ main { width: min(1040px, calc(100% - 64px)); margin: 0 auto; padding: clamp(34p
 .label-picker label { display: block; font-weight: 550; }
 .label-picker label span { font-weight: 400; }
 .label-picker input { min-height: 44px; }
-.summary-panel, .sessions-panel, .log-panel, .detail, .life-setup { padding: clamp(16px, 3vw, 28px); }
+.summary-panel, .sessions-panel, .log-panel, .detail { padding: clamp(16px, 3vw, 28px); }
 .metrics { display: flex; flex-wrap: wrap; column-gap: clamp(20px, 4vw, 48px); row-gap: 12px; margin-top: 18px; }
 .metrics > div { display: flex; flex-direction: column-reverse; }
 .metrics dd { font-size: clamp(1.7rem, 4vw, 2.45rem); line-height: 1.12; letter-spacing: -.045em; }
@@ -151,19 +151,11 @@ footer { position: fixed; z-index: 2; inset: auto 0 0; background: var(--surface
 .dots { display: grid; grid-template-columns: repeat(7, 14px); gap: 6px; align-items: center; justify-items: center; }
 .month-groups { display: flex; flex-wrap: wrap; column-gap: 32px; }
 .month-groups .day-dot { width: 12px; height: 12px; }
-.life-scroll { max-height: 460px; overflow: auto; padding: 0 10px 4px 6px; border-top: 1px solid var(--rule); }
-.life-scroll .dot-group { border-bottom: 1px solid var(--rule); }
-.life-scroll .dots { grid-template-columns: repeat(auto-fill, 10px); gap: 4px; }
-.life-scroll .day-dot { width: 7px; height: 7px; }
-.life-setup p { margin: 10px 0 18px; }
 .detail { margin-top: 16px; }
 .habit-list { list-style: none; margin: 12px 0 0; padding: 0; }
-.habit-list li { border-top: 1px solid var(--rule); padding: 6px 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.habit-check { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 40px; cursor: pointer; }
-.habit-check input { width: 20px; height: 20px; flex-shrink: 0; margin: 0; accent-color: var(--green); cursor: pointer; }
-.habit-check input:disabled { cursor: default; }
-.habit-check span { font-weight: 580; overflow-wrap: anywhere; }
-.habit-check input:checked + span { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--past); }
+.habit-list li { border-top: 1px solid var(--rule); padding: 6px 0; min-height: 52px; display: flex; align-items: center; gap: 10px; }
+.habit-list .session-dot { flex-shrink: 0; }
+.habit-list strong { flex: 1; min-width: 0; font-weight: 580; overflow-wrap: anywhere; }
 .habit-form { display: flex; gap: 8px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--rule); }
 .habit-form input { flex: 1; min-height: 44px; }
 .progress-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin: 16px 0; }

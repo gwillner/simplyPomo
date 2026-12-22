@@ -1,5 +1,5 @@
 export const defaults = {
-  focus: 25, rest: 5, sound: true, birth: '', horizon: 80, goal: 0, labels: [],
+  focus: 25, rest: 5, sound: true, goal: 0, labels: [],
 };
 export const pad = value => String(value).padStart(2, '0');
 export const dateKey = (date = new Date()) =>
@@ -10,11 +10,6 @@ export const plusDays = (date, count) =>
 export const monthStart = (date, offset = 0) =>
   new Date(date.getFullYear(), date.getMonth() + offset, 1, 12);
 export const monday = date => plusDays(date, -((date.getDay() + 6) % 7));
-export const anniversary = (date, years) => {
-  const year = date.getFullYear() + years;
-  const month = date.getMonth();
-  return new Date(year, month, Math.min(date.getDate(), new Date(year, month + 1, 0).getDate()), 12);
-};
 const calendarTime = date => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
 export const daysBetween = (a, b) => Math.round((calendarTime(b) - calendarTime(a)) / 86400000);
 export const inRange = (sessions, start, end) => {
