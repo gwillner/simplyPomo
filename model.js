@@ -1,5 +1,5 @@
 export const defaults = {
-  focus: 25, rest: 5, sound: true, goal: 0, labels: [],
+  focus: 25, rest: 5, sound: true, soundSeconds: 5, goal: 0, labels: [],
 };
 export const pad = value => String(value).padStart(2, '0');
 export const dateKey = (date = new Date()) =>

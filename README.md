@@ -33,6 +33,8 @@ A personal Pomodoro timer and logbook that runs locally in your browser.
 
 Start a focus session from **Today**, or use **Log session** to enter one manually. A completed focus session starts the break automatically. After the break, press **Start focus** when ready.
 
+A chime plays when a focus session or break ends. It lasts 5 seconds by default, and clicking anywhere in the app stops it early. Change the length (1 to 60 seconds) or turn it off in **Settings**.
+
 The **Logbook** shows daily bars for Week and Month, and daily dots for 6 months.
 
 **Habits** uses the same chart, opening on Week. Each day starts empty: write in the habits you did that day, and each one adds to that day's bar. Names you have used before are suggested as you type. Click a bar to see, add to, or edit that day's habits. Changing or removing an entry affects only that day. Habits sync with your history.

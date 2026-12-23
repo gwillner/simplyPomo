@@ -51,7 +51,7 @@ function readState() {
     if (saved) {
       // Older versions stored a date of birth and horizon for the removed Life view.
       const { birth, horizon, ...settings } = saved.settings;
-      return { habits: [], checks: [], ...saved, settings };
+      return { habits: [], checks: [], ...saved, settings: { ...defaults, ...settings } };
     }
   } catch {
     announcement.textContent = 'Browser storage is unavailable.';
@@ -92,6 +92,7 @@ const perspectives = {
 let chosenLabel = '';
 let todayKey = dateKey();
 let audio;
+let ringing;
 let dialogReturn;
 
 function scheduleSync() {
@@ -459,18 +460,29 @@ async function enableAudio() {
     announcement.textContent = 'Sound is unavailable in this browser.';
   }
 }
+function stopChime() {
+  ringing?.disconnect();
+  ringing = null;
+}
+// Repeats a two-note chime once a second. Scheduling it all up front keeps it steady in a background tab.
 function chime(phase) {
+  stopChime();
   if (!state.settings.sound || audio?.state !== 'running') return;
-  const frequencies = phase === 'focus' ? [660, 880] : [880, 660];
-  frequencies.forEach((frequency, index) => {
+  const output = ringing = audio.createGain();
+  output.connect(audio.destination);
+  const pair = phase === 'focus' ? [660, 880] : [880, 660];
+  const notes = Array.from({ length: state.settings.soundSeconds }, (_, second) =>
+    pair.map((frequency, index) => [frequency, second + index * 0.21])).flat();
+  const begin = audio.currentTime;
+  notes.forEach(([frequency, delay]) => {
     const oscillator = audio.createOscillator();
     const gain = audio.createGain();
-    const start = audio.currentTime + index * 0.21;
+    const start = begin + delay;
     oscillator.frequency.value = frequency;
     gain.gain.setValueAtTime(0.0001, start);
     gain.gain.exponentialRampToValueAtTime(0.18, start + 0.025);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.44);
-    oscillator.connect(gain).connect(audio.destination);
+    oscillator.connect(gain).connect(output);
     oscillator.start(start);
     oscillator.stop(start + 0.45);
   });
@@ -510,6 +522,7 @@ function settingsDialog() {
   showDialog('Settings', '<div class="field-pair"><label>Focus minutes' + numeric('focus', settings.focus, 1, 240) +
     '</label><label>Break minutes' + numeric('rest', settings.rest, 1, 120) + '</label></div>' +
     '<label class="check"><input type="checkbox" name="sound"' + (settings.sound ? ' checked' : '') + '> Play timer sounds</label>' +
+    '<label>Sound length in seconds' + numeric('soundSeconds', settings.soundSeconds, 1, 60) + '</label>' +
     '<label>Daily goal (0 turns it off)' + numeric('goal', settings.goal, 0, 99) + '</label>', 'Save',
     '<button type="button" class="button quiet export-button" data-action="export">Export CSV</button>');
   const form = dialog.querySelector('form');
@@ -517,7 +530,7 @@ function settingsDialog() {
     event.preventDefault();
     const fields = new FormData(form);
     const next = { ...state.settings, sound: fields.has('sound') };
-    for (const key of ['focus', 'rest', 'goal']) next[key] = Number(fields.get(key));
+    for (const key of ['focus', 'rest', 'soundSeconds', 'goal']) next[key] = Number(fields.get(key));
     if (next.sound) void enableAudio();
     save({ ...state, settings: next });
     dialog.close();
@@ -695,6 +708,7 @@ document.addEventListener('input', event => {
   if (event.target.id === 'label') chosenLabel = event.target.value;
 });
 document.addEventListener('click', event => {
+  stopChime();
   const button = event.target.closest('button');
   if (!button) return;
   const { page: target, view: perspective, action, edit, day, delete: remove, habitEdit, habitRemove, date } = button.dataset;
